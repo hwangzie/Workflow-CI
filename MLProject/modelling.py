@@ -8,25 +8,6 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score
 
 def train_model(n_estimators, max_depth):
-    # Set the MLflow tracking URI
-    dagshub_username = os.environ.get("DAGSHUB_USERNAME")
-    dagshub_repo = os.environ.get("DAGSHUB_REPO")
-    dagshub_token = os.environ.get("DAGSHUB_TOKEN")
-    
-    if dagshub_username and dagshub_repo:
-        print(f"DagsHub configuration found! Setting up MLflow tracking for remote repo: {dagshub_username}/{dagshub_repo}")
-        if dagshub_token:
-            os.environ["MLFLOW_TRACKING_PASSWORD"] = dagshub_token
-        os.environ["MLFLOW_TRACKING_USERNAME"] = dagshub_username
-        mlflow.set_tracking_uri(f"https://dagshub.com/{dagshub_username}/{dagshub_repo}.mlflow")
-    else:
-        print("Using local tracking URI.")
-        os.environ["MLFLOW_ALLOW_FILE_STORE"] = "true"
-        mlflow.set_tracking_uri("file:./mlruns")
-        
-    mlflow.set_experiment("Iris_MLProject_Experiment")
-    mlflow.sklearn.autolog()
-    
     # Load dataset
     data_path = os.path.join("iris_preprocessing", "iris_cleaned.csv")
     if not os.path.exists(data_path):
@@ -43,18 +24,25 @@ def train_model(n_estimators, max_depth):
     # Train-test split
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
     
-    print("Starting MLflow run...")
-    with mlflow.start_run(run_name="MLProject_RF_Run") as run:
-        # Define and train model with passed arguments
-        model = RandomForestClassifier(n_estimators=n_estimators, max_depth=max_depth, random_state=42)
-        print(f"Training model with n_estimators={n_estimators}, max_depth={max_depth}...")
-        model.fit(X_train, y_train)
-        
-        # Predict on test set
-        predictions = model.predict(X_test)
-        acc = accuracy_score(y_test, predictions)
-        print(f"Model trained. Test Accuracy: {acc:.4f}")
-        print(f"MLProject run successfully logged under Run ID: {run.info.run_id}")
+    # Enable autolog
+    mlflow.sklearn.autolog()
+    
+    print(f"Training model with n_estimators={n_estimators}, max_depth={max_depth}...")
+    
+    # Define and train model with passed arguments
+    model = RandomForestClassifier(n_estimators=n_estimators, max_depth=max_depth, random_state=42)
+    model.fit(X_train, y_train)
+    
+    # Predict on test set
+    predictions = model.predict(X_test)
+    acc = accuracy_score(y_test, predictions)
+    print(f"Model trained. Test Accuracy: {acc:.4f}")
+
+    # Log custom metrics
+    mlflow.log_metric("test_accuracy", acc)
+    mlflow.log_param("model_type", "RandomForestClassifier")
+    
+    print("Training complete! Metrics and model logged to MLflow.")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Train Iris Classifier via MLProject")
