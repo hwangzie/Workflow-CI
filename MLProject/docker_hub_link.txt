@@ -1,0 +1,8 @@
+Tautan ke Docker Hub: https://hub.docker.com/r/zaim/iris-classifier
+Instruksi pembangunan Docker Image menggunakan MLflow:
+1. Jalankan perintah berikut untuk membangun Docker image dari MLflow Project:
+   mlflow models build-docker -m "runs:/<RUN_ID>/model" -n "zaim/iris-classifier:latest" --enable-mlserver
+2. Lakukan login ke Docker Hub:
+   docker login -u zaim
+3. Push Docker Image ke Docker Hub:
+   docker push zaim/iris-classifier:latest
